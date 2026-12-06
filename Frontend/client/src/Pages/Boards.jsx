@@ -1,16 +1,28 @@
-import { use, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import userimg from "../Images/images.jpg";
 import { FaSignOutAlt, FaXbox, FaXing } from "react-icons/fa";
 import { FaXmark } from "react-icons/fa6";
-import { NavLink, useParams } from "react-router-dom";
+import { Navigate, NavLink, useParams } from "react-router-dom";
 import { LuArrowRight } from "react-icons/lu";
-import { mockBoard } from "../Data/mockBoard";
+import { request } from "../Api/client";
 const Board = () => {
+  const currentuser = JSON.parse(localStorage.getItem("user")||"{}");
   const [display, setdisplay] = useState(false);
   const [board, setboard] = useState(false);
   const [title, settitle] = useState();
-  const [newBoard, setnewBoard] = useState([]);
+  const [newBoards, setnewBoards] = useState([]);
   const dropdwonref = useRef(null);
+  useEffect(()=>{
+    async function fetchboards() {
+      try{
+        const boards = await request("/boards");
+        setnewBoards(boards);
+      }catch(error){
+        console.log(error);
+      }
+    }
+    fetchboards();
+  },[])
   const toggale = () => {
     setdisplay(!display);
   };
@@ -25,77 +37,22 @@ const Board = () => {
       document.removeEventListener("mousedown", handleclickoutside);
     };
   }, []);
-  const handletitle = () => {
-    const task = {
-      _id: Date.now(),
-      Title: title,
-    };
-    setnewBoard([...newBoard, task]);
+  const handletitle = async() => {
+    if(!title || !title.trim()) return;
+  try {
+    const created = await request("/newboard",{
+      method:"POST",
+      body:JSON.stringify({title}),
+    })
+    setnewBoards([...newBoards, created]);
     settitle();
     setboard(false);
-  };
-  const {id} = useParams();
-  const Board = mockBoard.find((b)=>b._id === id);
-  if(!Board){
-    return(
-      <>
-
-        <header>
-          <div className="flex justify-between pr-20">
-            <div className="m-5">
-              <span className="text-2xl font-semibold ml-10">FlowBoard</span>
-            </div>
-            <button onClick={toggale} className="cursor-pointer">
-              <div className="h-10 w-10 bg-gray-200 rounded-4xl m-50 mr-0 mb-0 mt-5">
-                <img src={userimg} alt="" />
-              </div>
-              {display ? (
-                <div className="h-60 w-50 bg-white fixed z-10 rounded-xl border-1 border-black/20 flex justify-center flex-col">
-                  <div className="h-15 w-15 bg-gray-200 rounded-4xl ml-18 ">
-                    <img src={userimg} alt="" />
-                  </div>
-                  <div className="mb-5 mt-2 ml-2 flex flex-col ">
-                    <span className="">User name</span>
-                    <span className="text-xs opacity-60">you@example.com</span>
-                  </div>
-                  <hr className="bg-gray-300 text-2xl opacity-20 ml-5 mr-5 " />
-                  <div className="flex ">
-                    <FaSignOutAlt className="ml-5 mt-5 text-xl"></FaSignOutAlt>
-                    <NavLink className="mt-4 ml-3" to="/">
-                      Sign out
-                    </NavLink>
-                  </div>
-                </div>
-              ) : null}
-            </button>
-          </div>
-          <hr className="bg-gray-300 text-2xl opacity-20 ml-5 mr-5" />
-        </header>
-
-        <div className="flex justify-between m-15 mt-8">
-          <p className="text-2xl font-semibold">Your boards</p>
-          {/* <button
-            onClick={() => setboard(true)}
-            className="text-xl border-2 bg-blue-600 rounded-lg text-white/90 p-1 cursor-pointer flex gap-1 pl-2 pr-3"
-          >
-            <p className="text-3xl -mt-1.5">+</p> New board
-          </button> */}
-        </div>
-        <div className="bg-[#ebe6e742] h-150 w-355 m-15 -mt-10 rounded-xl flex flex-col">
-
-        
-       <div className="m-5 flex flex-col">
-            <span className="ml-153 mt-60 text-3xl font-medium">
-              No boards yet
-            </span>
-            <span className="ml-110 mt-2 text-2xl">
-              Create your first board to start tracking applications.
-            </span>
-          </div>
-          </div>
-      </>
-    )
+  } catch (error) {
+    console.log("error found",error.message);
   }
+};
+  const {id} = useParams();
+  
   return (
     <>
       <div ref={dropdwonref}>
@@ -114,13 +71,17 @@ const Board = () => {
                     <img src={userimg} alt="" />
                   </div>
                   <div className="mb-5 mt-2 ml-2 flex flex-col ">
-                    <span className="">User name</span>
-                    <span className="text-xs opacity-60">you@example.com</span>
+                    <span className="">{currentuser.Name || "Your name"}</span>
+                    <span className="text-xs opacity-60">{currentuser.Email || "Your@example.com"}</span>
                   </div>
                   <hr className="bg-gray-300 text-2xl opacity-20 ml-5 mr-5 " />
                   <div className="flex ">
                     <FaSignOutAlt className="ml-5 mt-5 text-xl"></FaSignOutAlt>
-                    <NavLink className="mt-4 ml-3" to="/">
+                    <NavLink className="mt-4 ml-3" to="/signin" onClick={()=>{
+                      localStorage.removeItem("token");
+                      localStorage.removeItem("user");
+                       
+                    }}>
                       Sign out
                     </NavLink>
                   </div>
@@ -175,23 +136,14 @@ const Board = () => {
             </div>
           ) : null}
 
-          {/* existing board render  */}
-          {mockBoard.map((existingboard) => (
-            <NavLink to="/boardview/b1">
-            <div className="h-15 w-340 bg-white m-5 rounded-xl border-1 border-black/10 flex justify-between">
-              <p className="text-black text-xl font-medium p-5 pt-3.5">{existingboard.title}</p>
-               <LuArrowRight className="m-5 text-2xl"></LuArrowRight>
-            </div>
-            </NavLink>
-          ))}
 
           {/* new board Board render  */}
-          {newBoard &&
-            newBoard.map((board) => (
-              <NavLink to="/boardview/b1">
+          {newBoards &&
+            newBoards.map((board) => (
+              <NavLink key={board._id} to={`/boards/${board._id}`}>
                 <div className="h-15 w-340 bg-white m-5 rounded-xl border-1 border-black/10 flex justify-between">
                   <p className="text-black text-xl font-medium p-5 pt-3.5">
-                    {board.Title}
+                    {board.title}
                   </p>
                   <LuArrowRight className="m-5 text-2xl"></LuArrowRight>
                 </div>

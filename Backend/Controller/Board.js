@@ -1,6 +1,9 @@
+const { default: mongoose } = require("mongoose");
 const board = require("../Models/Board");
 const Column = require("../Models/Column");
 const Task  = require("../Models/Task");
+const { createdefaultboard, createdefaultcolumn } = require("../utils/defaultboard");
+
 async function BoardFinding(req, res) {
   try {
     const Board = await board.find({ owner: req.user._id });
@@ -13,6 +16,9 @@ async function BoardFinding(req, res) {
 async function BoardFindingbyid(req, res) {
   try {
     const BoardId = req.params.id;
+    if(!mongoose.isValidObjectId(BoardID)){
+      return res.status(400).json({message:"Invalid board Id"});
+    }
     const Board = await board.findOne({ _id: BoardId, owner: req.user._id });
     if (!Board) {
      return res.status(404).json({ message: "Board is not found!" });
@@ -39,6 +45,10 @@ async function BoardFindingbyid(req, res) {
 async function Createtask(req,res) {
     try {
     const BoardId = req.params.id;
+
+     if(!mongoose.isValidObjectId(BoardId)){
+      return res.status(400).json({message:"Invalid board Id"});
+    }
     const {column,company,role,tags,duedate,} = req.body;
     const Board = await board.findOne({_id:BoardId,owner:req.user._id});
     if(!Board){
@@ -54,7 +64,7 @@ async function Createtask(req,res) {
         column:col._id,
         company:company.trim(),
         role:role.trim(),
-        dueDate:duedate || undefined,
+        duedate:duedate || undefined,
         tags:tags || [],
         position:count,
     })
@@ -64,8 +74,26 @@ async function Createtask(req,res) {
     return res.status(401).json({message:"server error occurs please check your server..."});
     }
 }
+async function CreateBoard(req,res) {
+  try{
+    const {title} = req.body;
+    if(!title){
+      return res.status(401).json({message:"Board title are not filled"})
+    }
+    const newboard = await board.create({
+      title:title.trim(),
+      owner:req.user._id,
+    })
+    await createdefaultcolumn(newboard._id);
+    return res.status(201).json(newboard);
+  }
+  catch(error){
+    return res.status(401).json({message:"error to create new board "})
+  }
+}
 module.exports = {
     BoardFinding,
     BoardFindingbyid,
     Createtask,
+    CreateBoard,
 };

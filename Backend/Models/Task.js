@@ -8,7 +8,7 @@ const TaskSchema = new mongoose.Schema({
     },
     column:{
         type:mongoose.Schema.Types.ObjectId,
-        ref:"Board",
+        ref:"Column",
         required:true,
     },
     company:{

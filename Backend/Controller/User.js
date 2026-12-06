@@ -2,6 +2,7 @@ const bcrypt = require("bcrypt");
 const userdb = require("../Models/User");
 const { setuser } = require("../service/Auth");
 const {createdefaultboard } = require("../utils/defaultboard")
+
 function Homepage(req,res){
     return res.end("This is our website Home Page");
 }
@@ -12,10 +13,17 @@ async function Userginup(req, res) {
   try {
     console.log("SIGNUP BODY:", req.body);
 
-    const { Name, Email, password } = req.body;
+    const { Name,password } = req.body;
 
+    const Email = req.body.Email?.trim().toLowerCase();
+    
     if (!Name || !Email || !password) {
       return res.status(400).json({ message: "Name, email aur password zaroori hain" });
+    }
+
+    const exists = await userdb.findOne({Email});
+    if(!exists){
+      return res.status(409).json({message:"this email are already registered"})
     }
 
     const salt = await bcrypt.genSalt(10);
@@ -40,19 +48,19 @@ async function Userlogin(req,res) {
          const {Email,password} = req.body;
          const User = await userdb.findOne({Email});
          if(!User){
-            res.status(401).json({message:"User is not found form this email"})
+           return res.status(401).json({message:"User is not found form this email"})
          }
          console.log(req.body);
          console.log(User);
          
          const Passmatch = await bcrypt.compare(password,User.PasswordHash);
          if(!Passmatch){
-            res.status(401).json({message:"Pass is not matched"});
+            return res.status(401).json({message:"Pass is not matched"});
          }
          
          const token = setuser(User);
     res.cookie("usr",token);
-    res.status(201).json({token , message:"your are Logined!"})
+    res.status(201).json({token ,user:{_id:User._id,Name:User.Name,Email:User.Email}, message:"your are Logined!"})
     } catch (error) {
         console.log(error);
         res.status(500).json({message:"your login info mistake in server"});

@@ -24,8 +24,9 @@ const Login=()=>{
     return(
         <>
         <div>
-        <div className="m-5">
+        <div className="m-5 flex justify-between">
           <span className="text-2xl font-semibold">FlowBoard</span>
+          <NavLink  to ="/" className="text-xl mr-5 mt-1">Home</NavLink>
         </div>
         <hr className="bg-gray-300 text-2xl opacity-20 ml-5 mr-5" />
         <div className="bg-[#ebe6e747] h-110 w-120 m-20 ml-140 rounded-2xl shadow-xs p-10">

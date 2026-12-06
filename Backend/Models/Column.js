@@ -9,7 +9,7 @@ const ColumnSchema = new mongoose.Schema({
     title:{
         type:String,
         required:true,
-        trim:true,
+        trim:true,  
     },
     position:{
         type:Number,

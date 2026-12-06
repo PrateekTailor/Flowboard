@@ -1,7 +1,7 @@
 const BASE_URL = "http://localhost:8002/api";
 
 export async function request(path, options = {}) {
-  const token = localStorage.getItem("token");
+  const token = localStorage.getItem("token",login.token);
 
   const res = await fetch(BASE_URL + path, {
     ...options,
@@ -11,21 +11,24 @@ export async function request(path, options = {}) {
       ...options.headers,
     },
   });
-  const data = await res.json().catch(()=>({}));
+  const datas = await res.json().catch(()=>({}));
 
   if(!res.ok){
-    throw new Error(data.message||"kuch galat hua hai api client me");
+    const error =  new Error(datas.message||"kuch galat hua hai api client me");
+    error.status = res.status;
+    throw error;
   }
-  return data;
+  return datas;
 }
 
 export async function login(email,password) {
-    const data =  await request("/auth/login",{
+    const datas =  await request("/auth/login",{
         method:"POST",
         body:JSON.stringify({Email:email,password:password}),
     })
-    localStorage.getItem("token",data.token);
-    return data;
+    localStorage.setItem("token",datas.token);
+    localStorage.setItem("user",JSON.stringify(datas.user));
+    return datas;
 }
 
 export async function signup(name,email,password) {

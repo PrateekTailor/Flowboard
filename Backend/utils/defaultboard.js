@@ -16,6 +16,15 @@ const createdefaultboard=async(userId)=>{
     await column.insertMany(Column);
     return Board;
 }
+const createdefaultcolumn=async(boardId)=>{
+     const Column = DEFAULT_COLUMN.map((name,index)=>({
+        board:boardId,
+        title:name,
+        position:index,
+    }))
+    await column.insertMany(Column);
+}
 module.exports = {
-    createdefaultboard
+    createdefaultboard,
+    createdefaultcolumn,
 }
