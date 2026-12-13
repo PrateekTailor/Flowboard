@@ -1,9 +1,40 @@
-import { useState } from "react";
-import { mockBoard } from "../Data/mockBoard"
-
+import { useEffect, useState } from "react";
+import { addtaskapi, deletetaskapi, getboard } from "../Api/client";
 
 export const useBoard =(boardId)=>{
-    const [boards] = useState(mockBoard);
-    const board = boards.find((b)=>b._id===boardId);
-    return board;
+    const [board,setboard] = useState(null);
+    const [loading,setloading] = useState(false);
+    const [error,seterror] = useState(null);
+
+    useEffect(()=>{
+        setloading(true)
+        getboard(boardId)
+        .then((data)=> setboard(data))
+        .catch((err)=>seterror(err))
+        .finally(()=>setloading(false))
+    },[boardId]);
+
+    const deletetaskaction = async(taskId)=>{
+        await deletetaskapi(boardId,taskId);
+
+        setboard((prev)=>({
+            ...prev,
+            columns:prev.columns.map((col)=>({
+                ...col,
+                tasks:col.tasks.filter((t)=>t._id !== taskId),
+            }))
+        }))
+    }
+
+    const addtaskaction = async(columnId,data)=>{
+        const task = await addtaskapi(boardId,{column:columnId, ...data})
+        setboard((prev)=>({
+            ...prev,
+            columns:prev.columns.map((col)=>
+                col._id === columnId ? {...col,tasks:[...col.tasks,task]}:col
+            )
+        }))
+    }
+    return {board , loading , error , deletetaskaction,addtaskaction};
 }
+

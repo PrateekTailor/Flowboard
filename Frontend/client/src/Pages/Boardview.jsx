@@ -5,8 +5,11 @@ import { useEffect,useState } from "react";
 import { LuArrowLeft } from "react-icons/lu";
 import { FaXmark } from "react-icons/fa6";
 import { FaSignOutAlt } from "react-icons/fa";
+import { useBoard } from "../Hooks/useBoard";
 
 const Boardview = () => {
+  const { id } = useParams();
+  const {board,loading,error,deletetaskaction,addtaskaction} = useBoard(id)
   const currentuser = JSON.parse(localStorage.getItem("user")||"{}");
   const [display, setdisplay] = useState(false);
   const [boarddata,setboarddata]=useState(null);
@@ -15,61 +18,40 @@ const Boardview = () => {
   const [role, setrole] = useState("");
   const [tags, settags] = useState("DSA");
   const [duedate, setduedate] = useState("");
-  const { id } = useParams();
+  
   
   const toggale = () => {
     setdisplay(!display);
   };
 
-  useEffect(()=>{
-    async function fetchboarddata() {
-      try {
-        const boarddata = await request(`/board/${id}`);
-        setboarddata(boarddata);
-      } catch (error) {
-        console.log("contain error",error.message);
-      }
+  const handledeletetask=async(taskId)=>{
+    try {
+      await deletetaskaction(taskId);
+    } catch (error) {
+      console.log("error:",error.message);
     }
-    fetchboarddata();
-  },[id]);
+  }
 
   const handleaddtask = async () =>{
     if(!companyname.trim() || !role.trim() || !activecolId)return;
     try {
-       const createtask = await request(`/board/${id}/tasks`,{
-      method:"POST",
-      body: JSON.stringify({
-        column:activecolId,
-        company:companyname,
-        role:role,
+       await addtaskaction(activecolId,{
+        company:companyname.trim(),
+        title:role.trim(),
         tags:tags?[tags]:[],
         duedate:duedate || undefined,
-      }),
-    })
-    setboarddata((prev)=>({
-      ...prev,
-      columns:prev.columns.map((col)=>
-        col._id === activecolId ? {...col,tasks:[...col.tasks,createtask]}:col
-      )
-    }));
+       })
     setcompanyname("");
     setrole("");
     settags("DSA");
+    setduedate("")
     setactivecolId(null);
     } catch (error) {
       console.log("error found",error.message);
     } 
   }
 
-  const handleremovetask =(taskId,colID)=>{
-    setboarddata((prev)=>({
-      ...prev,
-      columns : prev.columns.map((col)=>
-      col._id === colID ? {...col , tasks:col.tasks.filter((t)=>t._id !== taskId)} : col
-      ),
-    }))
-  }
-  if(!boarddata){
+  if(!board){
     return <p className="m-10 text-2xl font-medium">Loading board...</p>;
   }
   return (
@@ -128,7 +110,7 @@ const Boardview = () => {
           {/* Kanban tab  */}
           <div className="flex w-full mt-6 overflow-x-auto">
             {
-              boarddata.columns.map((col)=>(
+              board.columns.map((col)=>(
                 <div key={col._id} className="bg-gray-100 min-h-screen w-72 m-3 rounded-lg shrink-0 pb-10">
                   <div className="flex justify-between m-5 text-md font-medium">
                     <p>{col.title}</p>
@@ -142,7 +124,7 @@ const Boardview = () => {
                          <p className="p-5 pt-0 -mt-4 pb-0">{task.tags?.join(", ")}</p>
                          <p className="mt-1 mr-4 text-right opacity-50 mb-2 text-sm">{task.duedate ? new Date(task.duedate).toLocaleDateString():""}</p>
 
-                      <button onClick={()=>handleremovetask(task._id,col._id)} className="bg-gray-200 hover:bg-red-100 w-full py-1 cursor-pointer">
+                      <button onClick={()=>handledeletetask(task._id)} className="bg-gray-200 hover:bg-red-100 w-full py-1 cursor-pointer">
                     Delete
                   </button>
                       </div>

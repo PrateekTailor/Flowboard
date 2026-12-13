@@ -154,7 +154,7 @@ const Homepage = () => {
         </div>
       </div>
       <div className="bg-gradient-to-b from-[#c7dcfa9c] to-[#ffff] h-30 w-full"></div>
-      <div className="min-h-screen">
+      <div className="min-h-screen ml-7">
         <div className="m-30 mt-0">
           <span className="text-4xl font-medium">What you get</span>
           <div className="flex h-60 mt-5">
@@ -230,7 +230,7 @@ const Homepage = () => {
           </NavLink>
         </div>
         {/* <hr className="border-t border-gray-300 my-4 ml-5 mr-5" /> */}
-        <div className="bg-black h-100">
+        <div className="bg-black h-100 -ml-7">
             <div className="flex ">
             <div className="m-20 mb-0">
             <span className="text-2xl text-white ">FlowBoard</span>

@@ -38,3 +38,20 @@ export async function signup(name,email,password) {
     })
     return login(email,password);
 }
+
+export async function deletetaskapi(boardId,taskId) {
+  return request(`/boards/${boardId}/tasks/${taskId}`,{
+    method:"DELETE",
+  });
+}
+
+export async function getboard(boardId) {
+  return request(`/boards/${boardId}`);
+}
+
+export async function addtaskapi(boardId,data) {
+  return request(`/boards/${boardId}/tasks`,{
+    method:"POST",
+    body:JSON.stringify(data),
+  })
+}

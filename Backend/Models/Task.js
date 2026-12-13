@@ -16,7 +16,7 @@ const TaskSchema = new mongoose.Schema({
         required:true,
         trim:true,
     },
-    role:{
+    title:{
         type:String,
         required:true,
         trim:true,

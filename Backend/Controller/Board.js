@@ -16,11 +16,11 @@ async function BoardFinding(req, res) {
 async function BoardFindingbyid(req, res) {
   try {
     const BoardId = req.params.id;
-    if(!mongoose.isValidObjectId(BoardID)){
+    if(!mongoose.isValidObjectId(BoardId)){
       return res.status(400).json({message:"Invalid board Id"});
     }
     const Board = await board.findOne({ _id: BoardId, owner: req.user._id });
-    if (!Board) {
+    if (!Board) {   
      return res.status(404).json({ message: "Board is not found!" });
     }
     const column = await Column.find({ board: Board._id }).sort({
@@ -49,7 +49,9 @@ async function Createtask(req,res) {
      if(!mongoose.isValidObjectId(BoardId)){
       return res.status(400).json({message:"Invalid board Id"});
     }
-    const {column,company,role,tags,duedate,} = req.body;
+    const {column,role,tags,duedate,} = req.body;
+    const company = req.body.company?.trim();
+    const title = req.body.title?.trim();
     const Board = await board.findOne({_id:BoardId,owner:req.user._id});
     if(!Board){
         return res.status(401).json({message:"board is not found"});
@@ -62,8 +64,8 @@ async function Createtask(req,res) {
     const task = await Task.create({
         board:Board._id,
         column:col._id,
-        company:company.trim(),
-        role:role.trim(),
+        company:company,
+        title:title,
         duedate:duedate || undefined,
         tags:tags || [],
         position:count,
@@ -73,6 +75,22 @@ async function Createtask(req,res) {
      console.log(error);
     return res.status(401).json({message:"server error occurs please check your server..."});
     }
+}
+async function Deletetask(req,res) {
+  const boardid = req.params.id;
+  const taskid = req.params.taskId;
+  if(!mongoose.isValidObjectId(boardid)){
+    return res.status(400).json({message:"boardid are wrong"});
+  }
+  const Board = await board.findOne({_id:boardid,owner:req.user._id});
+  if(!Board){
+    return res.status(401).json({message:"board are not found"});
+  }
+  const deletetask = await Task.findOneAndDelete({_id:taskid , board:boardid});
+  if(!deletetask){
+    return res.status(401).json({message:"deletetask are not found"});
+  }
+  return res.json({message:"task would be delete",_id:taskid})
 }
 async function CreateBoard(req,res) {
   try{
@@ -96,4 +114,5 @@ module.exports = {
     BoardFindingbyid,
     Createtask,
     CreateBoard,
+    Deletetask,
 };
