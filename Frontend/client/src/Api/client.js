@@ -55,3 +55,10 @@ export async function addtaskapi(boardId,data) {
     body:JSON.stringify(data),
   })
 }
+
+export async function movetask(boardId,columnId,taskId) {
+  return request(`/boards/${boardId}/tasks/${taskId}/move`,{
+    method:"PATCH",
+    body:JSON.stringify({column:columnId})
+  })
+}

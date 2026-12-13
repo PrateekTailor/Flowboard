@@ -9,7 +9,7 @@ import { useBoard } from "../Hooks/useBoard";
 
 const Boardview = () => {
   const { id } = useParams();
-  const {board,loading,error,deletetaskaction,addtaskaction} = useBoard(id)
+  const {board,loading,error,deletetaskaction,addtaskaction,movetaskaction} = useBoard(id)
   const currentuser = JSON.parse(localStorage.getItem("user")||"{}");
   const [display, setdisplay] = useState(false);
   const [boarddata,setboarddata]=useState(null);
@@ -111,14 +111,22 @@ const Boardview = () => {
           <div className="flex w-full mt-6 overflow-x-auto">
             {
               board.columns.map((col)=>(
-                <div key={col._id} className="bg-gray-100 min-h-screen w-72 m-3 rounded-lg shrink-0 pb-10">
+                <div onDragOver={(e)=>e.preventDefault()} onDrop={ async (e)=>{
+                  const taskId = e.dataTransfer.getData("taskId");
+                  try {
+                    await movetaskaction(taskId,col._id);
+                  } catch (error) {
+                    console.log("error:",error.message);
+                    
+                  }
+                }} key={col._id} className="bg-gray-100 min-h-screen w-72 m-3 rounded-lg shrink-0 pb-10">
                   <div className="flex justify-between m-5 text-md font-medium">
                     <p>{col.title}</p>
                     <p>{col.tasks.length}</p>
                   </div>
                   {
                     col.tasks.map((task)=>(
-                      <div key={task._id} className="w-62 ml-4 bg-white rounded-lg mt-5 overflow-hidden shadow-xs">
+                      <div draggable onDragStart={(e)=>e.dataTransfer.setData("taskId",task._id)} key={task._id} className="w-62 ml-4 bg-white rounded-lg mt-5 overflow-hidden shadow-xs">
                         <p className="p-5 text-2xl ">{task.company}</p>
                          <p className="p-5 pt-0 -mt-4 text-md opcaity-50">{task.role}</p>
                          <p className="p-5 pt-0 -mt-4 pb-0">{task.tags?.join(", ")}</p>

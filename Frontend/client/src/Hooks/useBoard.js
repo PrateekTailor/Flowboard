@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { addtaskapi, deletetaskapi, getboard } from "../Api/client";
+import { addtaskapi, deletetaskapi, getboard, movetask } from "../Api/client";
 
 export const useBoard =(boardId)=>{
     const [board,setboard] = useState(null);
@@ -35,6 +35,20 @@ export const useBoard =(boardId)=>{
             )
         }))
     }
-    return {board , loading , error , deletetaskaction,addtaskaction};
+    const movetaskaction = async (taskId,columnId)=> {
+        const move = await movetask(boardId,columnId,taskId);
+
+        setboard((prev)=>({
+            ...prev,
+            columns: prev.columns.map((col)=>({
+                ...col,
+                tasks:col.tasks.filter((t)=>t._id!==taskId)
+            }))
+            .map((col)=>
+                col._id === columnId ? {...col , tasks:[...col.tasks,move]}:col
+            ),
+        }))
+    }
+    return {board , loading , error , deletetaskaction,addtaskaction,movetaskaction};
 }
 

@@ -1,13 +1,14 @@
-const { default: mongoose } = require("mongoose");
-const board = require("../Models/Board");
+const  mongoose  = require("mongoose");
+const Board = require("../Models/Board");
 const Column = require("../Models/Column");
 const Task  = require("../Models/Task");
 const { createdefaultboard, createdefaultcolumn } = require("../utils/defaultboard");
 
+
 async function BoardFinding(req, res) {
   try {
-    const Board = await board.find({ owner: req.user._id });
-    res.json(Board);
+    const board = await Board.find({ owner: req.user._id });
+    res.json(board);
   } catch (error) {
     console.log(error);
     res.json({ message: "findout some error" });
@@ -19,14 +20,14 @@ async function BoardFindingbyid(req, res) {
     if(!mongoose.isValidObjectId(BoardId)){
       return res.status(400).json({message:"Invalid board Id"});
     }
-    const Board = await board.findOne({ _id: BoardId, owner: req.user._id });
-    if (!Board) {   
+    const board = await Board.findOne({ _id: BoardId, owner: req.user._id });
+    if (!board) {   
      return res.status(404).json({ message: "Board is not found!" });
     }
-    const column = await Column.find({ board: Board._id }).sort({
+    const column = await Column.find({ board: board._id }).sort({
       position: 1,
     });
-    const task = await Task.find({ board: Board._id });
+    const task = await Task.find({ board: board._id });
 
     const columnwithtask = column.map((col) => ({
       _id: col._id,
@@ -34,7 +35,7 @@ async function BoardFindingbyid(req, res) {
       tasks: task.filter((t) => String(t.column) === String(col._id)),
     }));
     return res.json({
-      board: { _id: Board._id, title: Board.title },
+      board: { _id: board._id, title: board.title },
       columns: columnwithtask,
     });
   } catch (error) {
@@ -52,17 +53,17 @@ async function Createtask(req,res) {
     const {column,role,tags,duedate,} = req.body;
     const company = req.body.company?.trim();
     const title = req.body.title?.trim();
-    const Board = await board.findOne({_id:BoardId,owner:req.user._id});
-    if(!Board){
+    const board = await Board.findOne({_id:BoardId,owner:req.user._id});
+    if(!board){
         return res.status(401).json({message:"board is not found"});
     }
-    const col = await Column.findOne({_id:column,board:Board._id});
+    const col = await Column.findOne({_id:column,board:board._id});
     if(!col){
         return res.status(401).json({message:"column is not found"});
     }
     const count  = await Task.countDocuments({column:col._id});
     const task = await Task.create({
-        board:Board._id,
+        board:board._id,
         column:col._id,
         company:company,
         title:title,
@@ -82,8 +83,8 @@ async function Deletetask(req,res) {
   if(!mongoose.isValidObjectId(boardid)){
     return res.status(400).json({message:"boardid are wrong"});
   }
-  const Board = await board.findOne({_id:boardid,owner:req.user._id});
-  if(!Board){
+  const board = await Board.findOne({_id:boardid,owner:req.user._id});
+  if(!board){
     return res.status(401).json({message:"board are not found"});
   }
   const deletetask = await Task.findOneAndDelete({_id:taskid , board:boardid});
@@ -98,7 +99,7 @@ async function CreateBoard(req,res) {
     if(!title){
       return res.status(401).json({message:"Board title are not filled"})
     }
-    const newboard = await board.create({
+    const newboard = await Board.create({
       title:title.trim(),
       owner:req.user._id,
     })
@@ -109,10 +110,37 @@ async function CreateBoard(req,res) {
     return res.status(401).json({message:"error to create new board "})
   }
 }
+async function movetask(req,res) {
+  const boardid = req.params.id;
+  const taskId = req.params.taskId;
+  const columnid = req.body.column;
+  if(!mongoose.isValidObjectId(boardid)){
+    return res.status(400).json({message:"board are wrong"})
+  }
+  const board = await Board.findOne({_id:boardid,owner:req.user._id});
+  if(!board){
+    return res.status(400).json({message:"board are not found"})
+  }
+  const column = await Column.findOne({_id:columnid,board:board._id})
+  if(!column){
+    return res.status(400).json({message:"column are not match to board"})
+  }
+  const counttask = await Task.countDocuments({column:column._id})
+  const task = await Task.findOneAndUpdate(
+    {_id:taskId,board:board._id},
+    {column:column._id,position:counttask},
+    {returnDocument:"after"}
+  )
+  if(!task){
+    return res.status(400).json({message:"task not found"});
+  }
+  return res.json(task);
+}
 module.exports = {
     BoardFinding,
     BoardFindingbyid,
     Createtask,
     CreateBoard,
     Deletetask,
+    movetask,
 };
